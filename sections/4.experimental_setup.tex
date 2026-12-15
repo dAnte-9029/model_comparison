@@ -1,0 +1,60 @@
+\section{Experimental Setup}
+
+\subsection{System}
+
+The experimental platform is a bird-scale FWAV with a wingspan of $1.6~\mathrm{m}$, a takeoff mass of $0.95~\mathrm{kg}$, and a typical flight speed range of $4$--$10~\mathrm{m/s}$, as shown in Fig.~\ref{fig:flight_platform}. The two flapping wings are driven by a single motor to generate lift and thrust. Pitch and roll control are achieved through symmetric and differential deflections of the left and right horizontal tails, respectively, with the vertical tail providing yaw control.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.98\columnwidth]{imgs/flying_img.jpg}
+    \caption{Bird-scale FWAV used in the outdoor flight experiments.}
+    \label{fig:flight_platform}
+\end{figure}
+
+The onboard flight controller is a Pixhawk 6C Mini running the PX4 fixed-wing flight control stack~\cite{meier2015px4}. The sensing system comprises an inertial measurement unit (IMU), an RTK-GNSS receiver, and a pitot-static probe connected to an MS4525DO differential pressure sensor. To measure the wing motion, an AS5600 magnetic encoder tracks the rotation of an intermediate shaft in the flapping transmission, and a Hall sensor detects a reference wing position.
+
+\subsection{Collected Data}
+
+Flight data were collected during outdoor flight experiments using the onboard PX4 logging system. Linear velocity, attitude, and actuator commands were recorded at approximately $50~\mathrm{Hz}$, whereas angular velocity and encoder counts were recorded at approximately $100~\mathrm{Hz}$. After data quality screening, historical observation sequences were constructed using the most recent available measurements at each time step. The wingbeat period was estimated from the latest available encoder measurements, and wingbeat averaging was performed using trapezoidal integration at the respective sampling times of the linear and angular velocities.
+
+The resulting dataset comprises 148 flights collected over 20 separate days. The flight data were partitioned by flight date into training, validation, and historical holdout sets containing 93, 27, and 28 flights, respectively. Prediction windows were extracted separately from each set, yielding 10,383 training windows, 2,851 validation windows, and 3,382 historical holdout windows. The same prediction windows were used across all network architectures and motion representations.
+
+\subsection{Training Settings}
+
+The five network architectures were configured with comparable numbers of trainable parameters, as summarized in Table~\ref{tab:network_configurations}. For the MLP, GRU, and LSTM, the encoder and prediction module widths are specified separately. The TCN uses a kernel size of 3 with dilation rates of 1, 2, 4, and 8. The Transformer employs three attention heads and a context window of 32 tokens.
+
+\begin{table}[t]
+    \centering
+    \caption{Network Configurations}
+    \label{tab:network_configurations}
+    \begin{tabular}{lcc}
+        \hline
+        Architecture & Hidden Configuration & Parameters \\
+        \hline
+        MLP & $(76,48)/64$ & 33,474 \\
+        GRU & $66/54$ & 31,272 \\
+        LSTM & $52/45$ & 29,866 \\
+        TCN & $4 \times 51$ & 33,564 \\
+        Transformer & $2 \times 48$ & 34,222 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The historical observation sequence consists of 21 observations spanning $0.4~\mathrm{s}$, with a prediction step size of $20~\mathrm{ms}$. All five architectures were trained with training horizons of $0.5$ and $2~\mathrm{s}$, with an additional training horizon of $1~\mathrm{s}$ considered for the GRU and TCN.
+
+All models were trained using the AdamW optimizer with a batch size of 256 and an initial learning rate of $10^{-3}$, which was gradually reduced during training. The channel-wise means and standard deviations were computed from RAW training histories and shared across all architectures and prediction configurations, with a minimum standard deviation of 0.05. A common training budget of 144 epochs was used, and the checkpoint with the lowest flight-averaged validation loss over the corresponding training horizon was selected for evaluation.
+
+\subsection{Evaluation Protocol}
+
+Models trained with different training horizons were evaluated over common prediction horizons of $0.2$, $0.5$, $1$, and $2~\mathrm{s}$. For C1$\rightarrow$AVG, the predicted RAW motion was averaged using the measured wingbeat periods over the prediction interval. When the averaging window extended before the prediction origin, the corresponding RAW observations available at the prediction origin were used.
+
+Prediction accuracy was evaluated using the root mean square error (RMSE). For each motion component, squared errors were averaged over the native observation samples within each prediction window, followed by averaging across windows within each flight and across flights with equal weighting before taking the square root. The overall velocity and angular velocity RMSEs were calculated as
+\begin{equation}
+\begin{aligned}
+    \mathrm{RMSE}_{\mathbf{v}} &= \sqrt{\mathrm{RMSE}_{v_N}^{2}+\mathrm{RMSE}_{v_E}^{2}+\mathrm{RMSE}_{v_D}^{2}},\\
+    \mathrm{RMSE}_{\boldsymbol{\omega}} &= \sqrt{\mathrm{RMSE}_{p}^{2}+\mathrm{RMSE}_{q}^{2}+\mathrm{RMSE}_{r}^{2}}.
+\end{aligned}
+\end{equation}
+A normalized error score was also obtained by averaging the ratios of the six component-wise RMSEs to their corresponding persistence baseline RMSEs. The persistence baseline holds the initial motion state in the target motion representation constant throughout the prediction horizon.
+
+The reported errors were averaged over three independent training runs. Prediction performance was primarily evaluated on the validation set, with supplementary evaluation on the historical holdout set. The 95\% confidence intervals for model comparisons were estimated using 2,000 paired bootstrap resamples at the flight level.

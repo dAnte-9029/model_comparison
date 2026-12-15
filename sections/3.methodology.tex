@@ -1,0 +1,84 @@
+\section{METHODOLOGY}
+\subsection{Dynamics Prediction Framework}
+
+The motion state $\mathbf{x}_k$ and control input $\mathbf{u}_k$ at time step $k$ are defined as
+\begin{equation}
+\begin{aligned}
+    \mathbf{x}_k &=
+    [v_{N,k},v_{E,k},v_{D,k},p_k,q_k,r_k]^\top,\\
+    \mathbf{u}_k &=
+    [u_{m,k},u_{l,k},u_{r,k},u_{\mathrm{rud},k}]^\top,
+\end{aligned}
+\end{equation}
+where $v_{N,k}$, $v_{E,k}$, and $v_{D,k}$ are the linear velocity components in the world frame, whose axes point north, east, and downward, respectively. The angular velocity components $p_k$, $q_k$, and $r_k$ are expressed in the body-fixed frame, whose axes point forward, rightward, and downward, respectively. The entries of $\mathbf{u}_k$ denote the normalized commands for the flapping motor, left elevon, right elevon, and rudder, respectively. Each observation $\mathbf{o}_k$ consists of the motion state $\mathbf{x}_k$, control input $\mathbf{u}_k$, and a six-dimensional attitude representation. The historical observation sequence is defined as
+\begin{equation}
+    \mathcal{H}_k = (\mathbf{o}_{k-L+1},\ldots,\mathbf{o}_k),
+\end{equation}
+where $L$ is the number of historical observations. Given $\mathcal{H}_k$, an initial motion state $\mathbf{x}_k^{\mathrm{init}}$, and a sequence of control inputs $(\mathbf{u}_k,\ldots,\mathbf{u}_{k+N-1})$, the objective is to predict the motion states $(\hat{\mathbf{x}}_{k+1},\ldots,\hat{\mathbf{x}}_{k+N})$ over $N$ future time steps.
+
+To generate multi-step predictions, the historical observation sequence is first encoded to initialize the internal representation of the network:
+\begin{equation}
+\begin{aligned}
+    \mathcal{M}_k &= E_\theta(\mathcal{H}_k),\\
+    \hat{\mathbf{x}}_k &= \mathbf{x}_k^{\mathrm{init}}.
+\end{aligned}
+\end{equation}
+At each prediction step $i=k,\ldots,k+N-1$, the current predicted motion state, control input, and internal representation are used to predict the state increment and update the internal representation:
+\begin{equation}
+\begin{aligned}
+    (\Delta\hat{\mathbf{x}}_i,\mathcal{M}_{i+1}) &=
+    F_\theta(\hat{\mathbf{x}}_i,\mathbf{u}_i,\mathcal{M}_i),\\
+    \hat{\mathbf{x}}_{i+1} &=
+    \hat{\mathbf{x}}_i+\Delta\hat{\mathbf{x}}_i.
+\end{aligned}
+\end{equation}
+where $\theta$ denotes the trainable network parameters, and $E_\theta$ and $F_\theta$ are the architecture-specific history encoding and prediction functions, respectively. The updated motion state and internal representation are then passed to the next prediction step.
+
+The five neural network architectures differ in their implementations of $E_\theta$ and $F_\theta$. The MLP encodes the flattened historical observations into a feature vector. The GRU and LSTM capture temporal dependencies through gated recurrent mechanisms, with the LSTM maintaining an additional cell state. The TCN extracts temporal features through causal dilated convolutions, whereas the Transformer models temporal dependencies through causal self-attention with positional encodings. The internal representation of the MLP remains fixed throughout recursive prediction, while those of the other four architectures are updated at each prediction step.
+
+\subsection{Motion Representations}
+
+Two motion representations are considered: raw motion (RAW) and wingbeat-averaged motion (AVG). RAW retains the original recorded motion states, whereas AVG attenuates wingbeat-induced oscillations by averaging the motion states over the preceding wingbeat period. The averaging operator $\mathcal{A}$ is defined as
+\begin{equation}
+    \mathbf{x}^{\mathrm{AVG}}(t)
+    = \mathcal{A}[\mathbf{x}^{\mathrm{RAW}}](t)
+    = \frac{1}{T(t)}
+    \int_{t-T(t)}^{t}
+    \mathbf{x}^{\mathrm{RAW}}(\tau)\,\mathrm{d}\tau,
+\end{equation}
+where $T(t)$ is the wingbeat period estimated from the most recent available measurements. The averaging operator is applied only to the motion states, leaving the control inputs and attitude representations unchanged.
+
+Three prediction configurations are constructed by varying the motion representations of the historical observations and prediction targets, as summarized in Table~\ref{tab:motion_configurations}. The initial motion state uses the same motion representation as the prediction target. Configurations C1 and C3 use a consistent motion representation throughout the prediction process, whereas C2 uses RAW historical observations to predict AVG motion.
+
+\begin{table}[t]
+    \centering
+    \caption{Prediction Configurations with Different Motion Representations}
+    \label{tab:motion_configurations}
+    \begin{tabular}{ccc}
+        \hline
+        Configuration & History & Target \\
+        \hline
+        C1 & RAW & RAW \\
+        C2 & RAW & AVG \\
+        C3 & AVG & AVG \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Comparing C1 and C3 allows us to examine how motion representation affects the relative prediction performance of different architectures. To compare predictions on a common AVG target, the averaging operator $\mathcal{A}$ is applied to the RAW predictions of C1 using the measured wingbeat periods, denoted as C1$\rightarrow$AVG. The comparison between C1$\rightarrow$AVG and C2 examines the effect of directly predicting AVG motion rather than averaging RAW predictions. Comparing C2 and C3 isolates the effect of the historical motion representation.
+
+\subsection{Multi-Step Training}
+
+The models are trained by minimizing prediction errors along recursively generated motion trajectories. Since the prediction times and measurement times do not necessarily coincide, the predicted trajectories are linearly interpolated at the measurement times to compute the prediction errors. The predicted and target velocities are standardized using the same training set statistics before computing the loss, which is defined as
+\begin{equation}
+\begin{aligned}
+    \mathcal{L}_v &=
+    \frac{1}{3n_v}\sum_{j=1}^{n_v}
+    \|\hat{\mathbf{v}}_j-\mathbf{v}_j\|_2^2,\\
+    \mathcal{L}_\omega &=
+    \frac{1}{3n_\omega}\sum_{j=1}^{n_\omega}
+    \|\hat{\boldsymbol{\omega}}_j-\boldsymbol{\omega}_j\|_2^2,\\
+    \mathcal{L} &= \frac{1}{2}(\mathcal{L}_v+\mathcal{L}_\omega).
+\end{aligned}
+\end{equation}
+Here, $\mathbf{v}_j$ and $\boldsymbol{\omega}_j$ denote the standardized linear and angular velocity targets, respectively, and $n_v$ and $n_\omega$ are their respective numbers of observations within the training horizon.

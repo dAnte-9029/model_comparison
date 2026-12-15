@@ -1,0 +1,185 @@
+\section{Results and Analysis}
+\label{sec:results}
+
+\subsection{Prediction Performance Across Network Architectures}
+\label{subsec:architecture_performance}
+
+The five network architectures were first compared using configuration C1, with both the training and prediction horizons set to $2~\mathrm{s}$. Table~\ref{tab:raw_performance} summarizes their prediction performance on RAW motion. All five architectures achieved normalized error scores below one. The TCN obtained the lowest score ($0.4256$), followed by the Transformer ($0.4486$).
+
+\begin{table*}[t]
+\centering
+\caption{Prediction Performance on RAW Motion ($2~\mathrm{s}$ Training and Prediction Horizons)}
+\label{tab:raw_performance}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccccccccc}
+\toprule
+ & \multicolumn{4}{c}{Linear velocity RMSE ($\mathrm{m/s}$)} & \multicolumn{4}{c}{Angular velocity RMSE ($\mathrm{rad/s}$)} & Normalized \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Architecture & $v_N$ & $v_E$ & $v_D$ & $\mathrm{RMSE}_v$ & $p$ & $q$ & $r$ & $\mathrm{RMSE}_\omega$ & error score \\
+\midrule
+MLP         & 0.6577 & 0.6189 & 0.4632 & 1.0153 & 0.5118 & 0.4572 & 0.1955 & 0.7136 & 0.5551 \\
+GRU         & 0.7264 & 0.6705 & 0.3258 & 1.0409 & 0.4929 & 0.3384 & 0.1692 & 0.6214 & 0.4926 \\
+LSTM        & 0.6982 & 0.6724 & 0.3355 & 1.0258 & 0.4932 & 0.3498 & 0.1716 & 0.6286 & 0.4961 \\
+TCN         & 0.6113 & 0.5851 & \textbf{0.2884} & \textbf{0.8940} & \textbf{0.4681} & \textbf{0.2451} & \textbf{0.1500} & \textbf{0.5493} & \textbf{0.4256} \\
+Transformer & \textbf{0.6077} & \textbf{0.5835} & 0.3009 & 0.8948 & 0.4885 & 0.2832 & 0.1626 & 0.5877 & 0.4486 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+{\footnotesize Bold entries denote the lowest point estimates in each column.}
+\end{table*}
+
+The relative performance of the MLP and the two recurrent networks varied across motion components. The MLP achieved lower RMSEs than both the GRU and LSTM for the horizontal velocity components $v_N$ and $v_E$. The two recurrent networks predicted vertical velocity $v_D$ and pitch rate $q$ more accurately. Relative to the MLP, the GRU reduced the RMSEs for $v_D$ and $q$ by $29.7\%$ and $26.0\%$, respectively. The corresponding reductions for the LSTM were $27.6\%$ and $23.5\%$.
+
+The TCN and Transformer achieved lower RMSEs than both recurrent networks across all six motion components. Their overall linear velocity RMSEs were nearly identical. The Transformer yielded slightly lower errors in $v_N$ and $v_E$, and the TCN performed better in $v_D$. The TCN also achieved the lowest RMSE for all three angular velocity components, with the largest absolute reduction relative to the Transformer observed in $q$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig02_raw_prediction.pdf}
+\caption{Multi-step prediction of RAW motion with a $2~\mathrm{s}$ training horizon. (a) Vertical velocity and (b) pitch rate in the first archived prediction window, using the models trained with seed 17. (c) Linear velocity RMSE and (d) angular velocity RMSE over the cumulative prediction horizons of $0.2$, $0.5$, $1$, and $2~\mathrm{s}$. Error bars denote flight-level 95\% confidence intervals.}
+\label{fig:raw_prediction}
+\end{figure*}
+
+Figs.~\ref{fig:raw_prediction}(a) and (b) illustrate the predictions of $v_D$ and $q$ in an example window. Both motion components exhibit pronounced wingbeat-induced oscillations, with differences in the predicted waveforms becoming apparent over successive wingbeats. Figs.~\ref{fig:raw_prediction}(c) and (d) show the RMSEs over the four cumulative prediction horizons. The linear velocity RMSE increased with prediction horizon for all architectures, whereas the overall angular velocity RMSE varied comparatively little. The TCN achieved the lowest angular velocity RMSE at all four horizons.
+
+To examine why the MLP was more accurate for horizontal velocity and the recurrent networks were more accurate for $v_D$ and $q$, we next quantify how much of each performance difference can be attributed to errors in wingbeat-averaged motion and wingbeat-induced oscillations.
+
+\subsection{Effects of History Encoding and Recurrent State Updates}
+\label{subsec:recurrent_updates}
+
+The measured horizontal velocities varied mainly through changes in their wingbeat averages. The wingbeat averages of $v_N$ and $v_E$ had more than four times the standard deviation of the corresponding within-wingbeat fluctuations. For $v_D$ and $q$, the fluctuations dominated, with standard deviations $1.8$ and $4.2$ times those of the corresponding wingbeat averages.
+
+To identify the sources of the performance differences in Table~\ref{tab:raw_performance}, we decomposed the measured and predicted RAW trajectories over the same complete wingbeats. We fitted the first three harmonics of the measured wingbeat phase to the within-wingbeat fluctuations. A single set of coefficients per window defined the fixed harmonic component shared across wingbeats. We quantified each component's contribution by dividing its mean squared error (MSE) difference between models by the total MSE difference, including cross terms.
+
+For $v_N$ and $v_E$, the wingbeat average accounted for $79.4$--$83.0\%$ of the MLP's MSE advantage over the GRU and LSTM [Fig.~\ref{fig:recurrent_contributions}(a)]. The recurrent networks' advantage over the MLP in $v_D$ and $q$ arose mainly from the fixed harmonic component, which accounted for $72.8$--$75.1\%$ and $79.3$--$79.5\%$ of the respective MSE differences [Fig.~\ref{fig:recurrent_contributions}(b)].
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig03_validation.pdf}
+\caption{Contributions of (a) the wingbeat average and (b) fixed harmonics to the MSE difference between the MLP and each recurrent network for $2~\mathrm{s}$ RAW predictions. Error bars denote flight-level $95\%$ confidence intervals.}
+\label{fig:recurrent_contributions}
+\end{figure*}
+
+The GRU and LSTM use recurrence both to encode the observation history and to update their internal states during prediction. To separate these effects, we trained each network with either its original history encoder or an MLP encoder. For each encoder, the predictor either passed its updated internal state to the next step or reused its initial internal state at every step. All variants fed the predicted motion state back at each step.
+
+\begin{table*}[t]
+\centering
+\caption{Effects of History Encoding and State Updates on Component RMSE (\% Change, $2~\mathrm{s}$ Horizon)}
+\label{tab:recurrent_updates}
+\normalsize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.24}
+\begin{tabular}{@{}ll*{8}{r}@{}}
+\toprule
+& & \multicolumn{4}{c}{Wingbeat average} & \multicolumn{4}{c}{Fixed harmonics} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+& & \multicolumn{2}{c}{$v_N$} & \multicolumn{2}{c}{$v_E$} & \multicolumn{2}{c}{$v_D$} & \multicolumn{2}{c}{$q$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+History encoder & Internal state & GRU & LSTM & GRU & LSTM & GRU & LSTM & GRU & LSTM \\
+\midrule
+\multirow{2}{*}{Recurrent $\to$ MLP} & Updated & $-1.5$ & $+3.9$ & $+3.8$ & $+2.0$ & $-2.4$ & $+0.1$ & $-1.1$ & $+0.3$ \\
+& Fixed & $+9.5$ & $+1.3$ & $+5.9$ & $+4.8$ & $+2.2$ & $+5.9$ & $-0.4$ & $+0.3$ \\
+\midrule
+Recurrent & \multirow{2}{*}{\textbf{Updated $\to$ Fixed}} & {\boldmath$-19.6$} & {\boldmath$-9.4$} & {\boldmath$-14.3$} & {\boldmath$-14.6$} & {\boldmath$+96.6$} & {\boldmath$+85.0$} & {\boldmath$+35.4$} & {\boldmath$+30.3$} \\
+MLP & & {\boldmath$-10.7$} & {\boldmath$-11.6$} & {\boldmath$-12.5$} & {\boldmath$-12.3$} & {\boldmath$+105.9$} & {\boldmath$+95.7$} & {\boldmath$+36.4$} & {\boldmath$+30.3$} \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+{\footnotesize The setting before each arrow is the reference. Negative values indicate lower RMSE. Bold entries highlight the effect of fixing the internal state.}
+\end{table*}
+
+With state updates enabled, replacing the recurrent encoder with an MLP changed the fixed harmonic RMSEs for $v_D$ and $q$ by less than $2.5\%$ in both networks (Table~\ref{tab:recurrent_updates}). For the LSTM with a fixed internal state, the same change increased the fixed harmonic RMSE for $v_D$ by $5.9\%$.
+
+Fixing the internal state reduced the RMSEs for wingbeat-averaged $v_N$ and $v_E$ but increased the fixed harmonic RMSEs for $v_D$ and $q$. This trade-off persisted across both encoders and all three training runs. With their original encoders and fixed internal states, both recurrent networks achieved lower RMSEs than the MLP for wingbeat-averaged horizontal velocity. At the same time, their advantage over the MLP in fixed harmonic RMSE narrowed by approximately $64\%$ for $v_D$ and $85\%$ for $q$.
+
+The effect of state updates was particularly evident in the second harmonic of $q$. Its mean amplitude was $0.449~\mathrm{rad/s}$ in the measurements and $0.026~\mathrm{rad/s}$ in the MLP predictions. Fixing the internal state reduced the predicted amplitude from $0.250$ to $0.045~\mathrm{rad/s}$ for the GRU and from $0.233$ to $0.040~\mathrm{rad/s}$ for the LSTM. Passing the updated internal state between prediction steps thus helped both networks sustain the pitch-rate oscillations, at the cost of less accurate predictions of wingbeat-averaged horizontal velocity.
+
+\subsection{Effects of Motion Representation}
+\label{subsec:motion_representation_results}
+
+The preceding analysis showed that the relative performance of different network architectures depended on their ability to predict wingbeat-averaged motion and wingbeat-induced oscillations. For applications concerned primarily with wingbeat-averaged motion, it is therefore of interest to examine whether the advantages observed in RAW motion prediction persist when the periodic oscillations are suppressed. Table~\ref{tab:avg_performance} compares the five architectures on a common AVG prediction target, with both the training and prediction horizons set to $2~\mathrm{s}$.
+
+\begin{table*}[!tp]
+\centering
+\caption{Prediction of Wingbeat-Averaged Motion ($2~\mathrm{s}$ Training and Prediction Horizons)}
+\label{tab:avg_performance}
+\small
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.11}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l*{9}{c}@{}}
+\toprule
+ & \multicolumn{3}{c}{Linear velocity RMSE ($\mathrm{m/s}$)} & \multicolumn{3}{c}{Angular velocity RMSE ($\mathrm{rad/s}$)} & \multicolumn{3}{c}{Normalized error score} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+Architecture & C1$\to$AVG & C2 & C3 & C1$\to$AVG & C2 & C3 & C1$\to$AVG & C2 & C3 \\
+\midrule
+MLP & 0.8597 & 0.7966 & 0.7591 & 0.2711 & 0.2381 & 0.2360 & 0.5743 & 0.5082 & 0.4986 \\
+GRU & 0.9216 & 0.7715 & 0.7609 & 0.2318 & 0.2046 & 0.2084 & 0.5212 & 0.4538 & 0.4570 \\
+LSTM & 0.9036 & 0.8318 & 0.8147 & 0.2345 & 0.2273 & 0.2280 & 0.5234 & 0.5019 & 0.4996 \\
+TCN & 0.7891 & 0.7246 & 0.7241 & \textbf{0.1914} & \textbf{0.1771} & \textbf{0.1774} & \textbf{0.4386} & 0.4068 & 0.4061 \\
+Transformer & \textbf{0.7842} & \textbf{0.7012} & \textbf{0.6852} & 0.2204 & 0.1785 & 0.1783 & 0.4795 & \textbf{0.4045} & \textbf{0.4014} \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize
+C1$\to$AVG denotes wingbeat averaging of RAW predictions. C2 and C3 predict AVG motion directly using RAW and AVG motion histories, respectively. Bold entries indicate the lowest error in each column.
+\end{minipage}
+\end{table*}
+
+With identical RAW motion histories, all five architectures achieved lower linear and angular velocity RMSEs by predicting AVG motion directly (C2) than by averaging their RAW predictions (C1$\to$AVG). The magnitude of the improvement varied across architectures. In particular, the angular velocity RMSE decreased by $19.0\%$ for the Transformer and $7.5\%$ for the TCN, narrowing the TCN's advantage from $13.1\%$ to $0.8\%$. The TCN, which achieved the lowest normalized error score for RAW motion and C1$\to$AVG, obtained a score comparable to that of the Transformer in C2 ($0.4068$ and $0.4045$, respectively).
+
+The influence of the historical motion representation was comparatively small. Replacing RAW motion histories with AVG motion histories (C3) reduced the normalized error score for four of the five architectures, with the GRU exhibiting a slight increase. The absolute score difference between C2 and C3 remained below $0.01$ for all five architectures, and their ranking was unchanged. The Transformer achieved the lowest linear velocity RMSE and the TCN the lowest angular velocity RMSE in both configurations.
+
+These comparisons were conducted with training covering the entire prediction horizon. We next examine how the relative performance of the network architectures and motion representations changes when the prediction horizon extends beyond the training horizon.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig05_residual_response.pdf}
+\caption{Effect of perturbing only the C1 network input at $1~\mathrm{s}$. The residual is the RAW state error minus its trailing wingbeat average. (a) Mean squared change in AVG predictions when both networks receive both signs of each residual vector. (b), (c) Removing each network's own residual changes its MSE by $\Delta=P+K$, where $P=\mathrm{E}[\delta^2]$ and $K=2\mathrm{E}[e\delta]$. Here $e$ is the original AVG prediction minus the measurement, and $\delta$ is the perturbed prediction minus the original prediction. Positive $\Delta$ indicates higher error. Only averages formed entirely from subsequent predictions are scored. Error bars denote pointwise 95\% flight-level bootstrap confidence intervals.}
+\label{fig:avg_perturbation}
+\end{figure*}
+
+\subsection{Effect of Training Horizon}
+\label{subsec:training_horizon_effect}
+
+The influence of training horizon was examined by comparing models trained over $0.5$, $1$, and $2~\mathrm{s}$ on a common $2~\mathrm{s}$ prediction horizon. Figs.~\ref{fig:training_horizon}(a) and (b) show the normalized error scores for C1 RAW and C2, respectively. The score decreased at both successive increases in training horizon for all five architectures and all four prediction paths. All 40 paired reductions had 95\% confidence intervals above zero on both evaluation sets. For the MLP, GRU, LSTM, and TCN, the reduction from $0.5$ to $1~\mathrm{s}$ exceeded that from $1$ to $2~\mathrm{s}$ for all four paths on both sets. The Transformer exhibited a different pattern: the improvement for C1$\to$AVG was larger over the second interval, whereas the difference between the two improvements for C1 RAW was not resolved by the paired confidence intervals.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig05_training_horizon.pdf}
+\caption{Effect of training horizon on prediction performance and configuration differences over a fixed $2~\mathrm{s}$ prediction horizon (validation set). Normalized error scores for (a) C1 RAW and (b) C2; score differences for (c) C1$\to$AVG minus C2 and (d) C2 minus C3. Negative differences favor the first configuration. Error bars denote flight-level 95\% confidence intervals in (a) and (b), and paired 95\% confidence intervals in (c) and (d).}
+\label{fig:training_horizon}
+\end{figure*}
+
+The differences in improvement across architectures changed their relative performance. For RAW motion, the TCN maintained the lowest normalized error score at all three training horizons [Fig.~\ref{fig:training_horizon}(a)]. The Transformer ranked last at $0.5$ and $1~\mathrm{s}$ but second at $2~\mathrm{s}$. For C2 and C3, the architecture with the lowest score on the validation set changed from the GRU at $0.5~\mathrm{s}$ to the TCN at $1~\mathrm{s}$ and the Transformer at $2~\mathrm{s}$. The difference between the TCN and Transformer at $2~\mathrm{s}$ was small: for C2, the TCN minus Transformer score was $0.0023$ (95\% CI: $[-0.0036,0.0090]$), compared with $-0.0042$ ($[-0.0076,-0.0008]$) on the historical holdout set. These comparisons place both architectures among the leading models for AVG prediction under the longest training horizon.
+
+Training horizon also altered the comparison between motion representations. For the TCN, C1$\to$AVG achieved a lower normalized error score than C2 when trained over $0.5~\mathrm{s}$, but the ordering was reversed at $1~\mathrm{s}$ and remained so at $2~\mathrm{s}$ [Fig.~\ref{fig:training_horizon}(c)]. The score differences between C2 and C3 also decreased substantially in magnitude from $0.5$ to $1~\mathrm{s}$ for all five architectures [Fig.~\ref{fig:training_horizon}(d)]. By $2~\mathrm{s}$, the differences were within $0.01$ on both evaluation sets. The MLP exhibited a reversal in favor of AVG history at $2~\mathrm{s}$, whereas the GRU retained a small advantage from RAW history. Consequently, the relative value of retaining RAW historical observations depended on the training horizon as well as the architecture.
+
+For C2, extending the training horizon from $0.5$ to $1~\mathrm{s}$ increased the normalized error score in the first $0.2~\mathrm{s}$ of prediction but reduced it in the final second for all five architectures on both sets. The large differences between C2 and C3 observed under short-horizon training likewise emerged primarily beyond the training horizon. For example, on the historical holdout set, the difference in $v_D$ RMSE between C3 and C2 for the Transformer increased from $0.0045~\mathrm{m/s}$ in the first $0.5~\mathrm{s}$ to $0.7487~\mathrm{m/s}$ in the final second, whereas the latter difference was $0.0002~\mathrm{m/s}$ after training over $2~\mathrm{s}$. Moreover, improvements in the overall score did not necessarily extend to every motion component: the LSTM in C2 exhibited an increase of $0.0101~\mathrm{rad/s}$ in $q$-axis RMSE when the training horizon was extended from $1$ to $2~\mathrm{s}$. These temporal and component-wise differences motivate separating local prediction errors from those associated with recursive state prediction.
+
+\subsection{Analysis of Recursive Prediction Errors}
+\label{subsec:recursive_error_analysis}
+
+\emph{True-state-driven prediction:} The standard recursive prediction process feeds the predicted motion state into the model at the next prediction step. To examine the contribution of this feedback to long-horizon errors, the frozen models were additionally evaluated by replacing the predicted motion state with the measured state interpolated to each prediction step, both as the network input and as the reference for the state increment. The internal representation continued to evolve according to the original update mechanism, and predictions were scored before the next state replacement. This procedure limits error propagation through predicted motion states, including its effect on the internal representation.
+
+Figs.~\ref{fig:recursive_errors}(a) and (b) illustrate the temporal evolution of the $q$-axis RMSE for the TCN and Transformer, respectively. Under the shorter training horizon, free-running errors increased markedly beyond $0.5~\mathrm{s}$. Replacing predicted states with measured states substantially reduced this error growth, although the remaining error also varied with prediction time for the Transformer. For models trained over $0.5~\mathrm{s}$, the increase in MSE at the prediction nodes from the interval $(0.2,0.4]~\mathrm{s}$ to $(1.8,2.0]~\mathrm{s}$ was examined for all five architectures, three configurations, and six motion components. On the validation set, true-state-driven prediction removed more than half of the error growth in 88 of the 90 comparisons, with the paired confidence intervals supporting a reduction greater than one half. The same result was obtained in 89 comparisons on the historical holdout set. The reduction under state replacement identifies recursive state prediction as a major contributor to the deterioration beyond the short training horizon.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig06_recursive_errors.pdf}
+\caption{Analysis of recursive prediction errors for C1 RAW on the validation set. (a) TCN and (b) Transformer $q$-axis RMSE at the prediction nodes over successive $0.2~\mathrm{s}$ intervals under free-running and true-state-driven prediction; the vertical dotted line indicates the shorter training horizon. (c) Free-running and true-state-driven $q$-axis MSE for the GRU and TCN, evaluated at native observation times over the common $2~\mathrm{s}$ prediction horizon. (d) Full and direct historical gradient mass for the predicted $q$ at $2~\mathrm{s}$.}
+\label{fig:recursive_errors}
+\end{figure*}
+
+The effect of extending the training horizon was further examined using the free-running and true-state-driven $q$-axis MSEs evaluated at native observation times over the full $2~\mathrm{s}$ prediction horizon. Fig.~\ref{fig:recursive_errors}(c) shows the results for the TCN and GRU. As the TCN training horizon increased from $0.5$ to $2~\mathrm{s}$, the true-state-driven MSE increased from $0.01087$ to $0.01725~(\mathrm{rad/s})^2$, whereas the free-running MSE decreased from $0.12742$ to $0.06008~(\mathrm{rad/s})^2$. The difference between these two MSEs decreased primarily between the first two training horizons for the TCN and more gradually for the GRU. The long-horizon improvement can therefore arise from reduced error accumulation during recursive prediction even when local prediction errors increase. The same distinction helps interpret changes in the relative performance of the motion representations: for the TCN, C2 yielded a smaller true-state-driven $q$-axis MSE than C1$\to$AVG at both $0.5$ and $2~\mathrm{s}$ training horizons, but achieved a smaller free-running MSE only at the longer horizon.
+
+\emph{Historical gradient sensitivity:} Historical observations can influence future predictions through both the internal representation of a network and the recursively predicted motion states. To examine these pathways, the gradient of each standardized predicted motion component with respect to each standardized historical motion state was computed. For predicted component $a$ at step $i$, the total sensitivity was quantified by the gradient mass
+\begin{equation}
+ G_{a,i}=\sum_{j=k-L+1}^{k}
+ \left\|\frac{\partial \tilde{\hat{x}}_{a,i}}
+ {\partial \tilde{\mathbf{x}}_j}\right\|_2,
+ \label{eq:history_gradient}
+\end{equation}
+where the tilde denotes standardization. The full gradient retains both pathways, whereas the direct gradient treats the recursively predicted motion states as fixed during differentiation and retains the pathway through the internal representation.
+
+For the TCN, the direct gradient with respect to the initial motion history was zero at $2~\mathrm{s}$, consistent with the finite temporal support of its convolutions. The nonzero full gradient shows that the initial history still influences the distant predictions through the recursive states. As shown in Fig.~\ref{fig:recursive_errors}(d), the full gradient mass for $q$ decreased from $1.810$ to $0.237$ and $0.173$ as the training horizon increased from $0.5$ to $1$ and $2~\mathrm{s}$, respectively. The GRU exhibited a larger reduction over the second increase in training horizon. These results complement the state replacement experiment by showing that multi-step training changes the sensitivity of distant predictions to the initial motion history. In particular, the decrease in sensitivity of the TCN is consistent with the smaller differences between historical motion representations observed under longer training horizons.
