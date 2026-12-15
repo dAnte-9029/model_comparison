@@ -1,0 +1,31 @@
+# LaTeX build products. Keep all PDF figure sources.
+/main.pdf
+/root.pdf
+/build/
+/out/
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex*
+*.toc
+*.lof
+*.lot
+*.run.xml
+*.bcf
+*.xdv
+*.dvi
+*.nav
+*.snm
+*.vrb
+*.spl
+
+# Editor and operating system files
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
