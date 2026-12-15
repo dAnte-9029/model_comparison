@@ -1,0 +1,6 @@
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig05_residual_response.pdf}
+\caption{Effect of perturbing only the C1 network input at $1~\mathrm{s}$. The residual is the RAW state error minus its trailing wingbeat average. (a) Mean squared change in AVG predictions when both networks receive both signs of each residual vector. (b), (c) Removing each network's own residual changes its MSE by $\Delta=P+K$, where $P=\mathrm{E}[\delta^2]$ and $K=2\mathrm{E}[e\delta]$. Here $e$ is the original AVG prediction minus the measurement, and $\delta$ is the perturbed prediction minus the original prediction. Positive $\Delta$ indicates higher error. Only averages formed entirely from subsequent predictions are scored. Error bars denote pointwise 95\% flight-level bootstrap confidence intervals.}
+\label{fig:avg_perturbation}
+\end{figure*}

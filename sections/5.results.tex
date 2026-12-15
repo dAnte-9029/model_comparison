@@ -11,22 +11,31 @@ The five network architectures were first compared using configuration C1, with 
 \caption{Prediction Performance on RAW Motion ($2~\mathrm{s}$ Training and Prediction Horizons)}
 \label{tab:raw_performance}
 \small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{lccccccccc}
+\renewcommand{\arraystretch}{1.19}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
 \toprule
- & \multicolumn{4}{c}{Linear velocity RMSE ($\mathrm{m/s}$)} & \multicolumn{4}{c}{Angular velocity RMSE ($\mathrm{rad/s}$)} & Normalized \\
-\cmidrule(lr){2-5}\cmidrule(lr){6-9}
-Architecture & $v_N$ & $v_E$ & $v_D$ & $\mathrm{RMSE}_v$ & $p$ & $q$ & $r$ & $\mathrm{RMSE}_\omega$ & error score \\
+Metric & \rlap{Component}\phantom{Configuration} & MLP & GRU & LSTM & TCN & Transformer\\
 \midrule
-MLP         & 0.6577 & 0.6189 & 0.4632 & 1.0153 & 0.5118 & 0.4572 & 0.1955 & 0.7136 & 0.5551 \\
-GRU         & 0.7264 & 0.6705 & 0.3258 & 1.0409 & 0.4929 & 0.3384 & 0.1692 & 0.6214 & 0.4926 \\
-LSTM        & 0.6982 & 0.6724 & 0.3355 & 1.0258 & 0.4932 & 0.3498 & 0.1716 & 0.6286 & 0.4961 \\
-TCN         & 0.6113 & 0.5851 & \textbf{0.2884} & \textbf{0.8940} & \textbf{0.4681} & \textbf{0.2451} & \textbf{0.1500} & \textbf{0.5493} & \textbf{0.4256} \\
-Transformer & \textbf{0.6077} & \textbf{0.5835} & 0.3009 & 0.8948 & 0.4885 & 0.2832 & 0.1626 & 0.5877 & 0.4486 \\
+\multirow{4}{*}{Linear velocity RMSE ($\mathrm{m/s}$)}
+& $v_N$ & 0.6577 & 0.7264 & 0.6982 & 0.6113 & \textbf{0.6077} \\
+& $v_E$ & 0.6189 & 0.6705 & 0.6724 & 0.5851 & \textbf{0.5835} \\
+& $v_D$ & 0.4632 & 0.3258 & 0.3355 & \textbf{0.2884} & 0.3009 \\
+& Overall & 1.0153 & 1.0409 & 1.0258 & \textbf{0.8940} & 0.8948 \\
+\addlinespace[4pt]
+\multirow{4}{*}{Angular velocity RMSE ($\mathrm{rad/s}$)}
+& $p$ & 0.5118 & 0.4929 & 0.4932 & \textbf{0.4681} & 0.4885 \\
+& $q$ & 0.4572 & 0.3384 & 0.3498 & \textbf{0.2451} & 0.2832 \\
+& $r$ & 0.1955 & 0.1692 & 0.1716 & \textbf{0.1500} & 0.1626 \\
+& Overall & 0.7136 & 0.6214 & 0.6286 & \textbf{0.5493} & 0.5877 \\
+\midrule
+\multicolumn{2}{@{}l}{Normalized error score} & 0.5551 & 0.4926 & 0.4961 & \textbf{0.4256} & 0.4486 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \par\smallskip
-{\footnotesize Bold entries denote the lowest point estimates in each column.}
+\begin{minipage}{\linewidth}
+\footnotesize Bold entries indicate the lowest point estimate in each row.
+\end{minipage}
 \end{table*}
 
 The relative performance of the MLP and the two recurrent networks varied across motion components. The MLP achieved lower RMSEs than both the GRU and LSTM for the horizontal velocity components $v_N$ and $v_E$. The two recurrent networks predicted vertical velocity $v_D$ and pitch rate $q$ more accurately. Relative to the MLP, the GRU reduced the RMSEs for $v_D$ and $q$ by $29.7\%$ and $26.0\%$, respectively. The corresponding reductions for the LSTM were $27.6\%$ and $23.5\%$.
@@ -35,8 +44,8 @@ The TCN and Transformer achieved lower RMSEs than both recurrent networks across
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig02_raw_prediction.pdf}
-\caption{Multi-step prediction of RAW motion with a $2~\mathrm{s}$ training horizon. (a) Vertical velocity and (b) pitch rate in the first archived prediction window, using the models trained with seed 17. (c) Linear velocity RMSE and (d) angular velocity RMSE over the cumulative prediction horizons of $0.2$, $0.5$, $1$, and $2~\mathrm{s}$. Error bars denote flight-level 95\% confidence intervals.}
+\includegraphics[width=\linewidth]{figures/fig02_raw_prediction.pdf}
+\caption{RAW motion prediction with a $2~\mathrm{s}$ training horizon. (a) Vertical velocity and (b) pitch rate in the first archived window for the GRU, TCN, and Transformer trained with seed 17. (c) Linear velocity RMSE and (d) angular velocity RMSE over four cumulative prediction horizons on the validation set. Each column highlights one architecture with a thick line and markers. Thin dashed lines show the other four architectures. Shading denotes pointwise $95\%$ confidence intervals from resampling flights.}
 \label{fig:raw_prediction}
 \end{figure*}
 
@@ -55,8 +64,8 @@ For $v_N$ and $v_E$, the wingbeat average accounted for $79.4$--$83.0\%$ of the 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig03_validation.pdf}
-\caption{Contributions of (a) the wingbeat average and (b) fixed harmonics to the MSE difference between the MLP and each recurrent network for $2~\mathrm{s}$ RAW predictions. Error bars denote flight-level $95\%$ confidence intervals.}
+\includegraphics[width=\linewidth]{figures/fig03_validation.pdf}
+\caption{Shares of the MSE difference between the MLP and each recurrent network attributable to (a) the wingbeat average and (b) fixed harmonics in $2~\mathrm{s}$ RAW predictions. The MLP has lower MSE for $v_N$ and $v_E$, and the recurrent networks have lower MSE for $v_D$ and $q$. The total difference also includes other components and cross terms. Error bars denote flight-level $95\%$ confidence intervals.}
 \label{fig:recurrent_contributions}
 \end{figure*}
 
@@ -64,28 +73,34 @@ The GRU and LSTM use recurrence both to encode the observation history and to up
 
 \begin{table*}[t]
 \centering
-\caption{Effects of History Encoding and State Updates on Component RMSE (\% Change, $2~\mathrm{s}$ Horizon)}
+\caption{Changes in Component RMSE for Recurrent Networks Under $2~\mathrm{s}$ Training and Prediction Horizons (\%)}
 \label{tab:recurrent_updates}
-\normalsize
-\setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.24}
-\begin{tabular}{@{}ll*{8}{r}@{}}
+\small
+\renewcommand{\arraystretch}{1.19}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrr@{}}
 \toprule
-& & \multicolumn{4}{c}{Wingbeat average} & \multicolumn{4}{c}{Fixed harmonics} \\
-\cmidrule(lr){3-6}\cmidrule(lr){7-10}
-& & \multicolumn{2}{c}{$v_N$} & \multicolumn{2}{c}{$v_E$} & \multicolumn{2}{c}{$v_D$} & \multicolumn{2}{c}{$q$} \\
-\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
-History encoder & Internal state & GRU & LSTM & GRU & LSTM & GRU & LSTM & GRU & LSTM \\
+& & & \multicolumn{2}{c}{Wingbeat average} & \multicolumn{2}{c}{Fixed harmonics}\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Change & Condition held constant & Network & \multicolumn{1}{c}{$v_N$} & \multicolumn{1}{c}{$v_E$} & \multicolumn{1}{c}{$v_D$} & \multicolumn{1}{c}{$q$}\\
 \midrule
-\multirow{2}{*}{Recurrent $\to$ MLP} & Updated & $-1.5$ & $+3.9$ & $+3.8$ & $+2.0$ & $-2.4$ & $+0.1$ & $-1.1$ & $+0.3$ \\
-& Fixed & $+9.5$ & $+1.3$ & $+5.9$ & $+4.8$ & $+2.2$ & $+5.9$ & $-0.4$ & $+0.3$ \\
+\multirow{4}{*}{\shortstack[l]{History encoder\\Recurrent $\to$ MLP}} & \multirow{2}{*}{State updated} & GRU & $-1.5$ & $+3.8$ & $-2.4$ & $-1.1$\\
+& & LSTM & $+3.9$ & $+2.0$ & $+0.1$ & $+0.3$\\
+\cmidrule(l){2-7}
+& \multirow{2}{*}{State fixed} & GRU & $+9.5$ & $+5.9$ & $+2.2$ & $-0.4$\\
+& & LSTM & $+1.3$ & $+4.8$ & $+5.9$ & $+0.3$\\
 \midrule
-Recurrent & \multirow{2}{*}{\textbf{Updated $\to$ Fixed}} & {\boldmath$-19.6$} & {\boldmath$-9.4$} & {\boldmath$-14.3$} & {\boldmath$-14.6$} & {\boldmath$+96.6$} & {\boldmath$+85.0$} & {\boldmath$+35.4$} & {\boldmath$+30.3$} \\
-MLP & & {\boldmath$-10.7$} & {\boldmath$-11.6$} & {\boldmath$-12.5$} & {\boldmath$-12.3$} & {\boldmath$+105.9$} & {\boldmath$+95.7$} & {\boldmath$+36.4$} & {\boldmath$+30.3$} \\
+\multirow{4}{*}{\shortstack[l]{Internal state\\Updated $\to$ fixed}} & \multirow{2}{*}{Recurrent encoder} & GRU & $-19.6$ & $-14.3$ & $+96.6$ & $+35.4$\\
+& & LSTM & $-9.4$ & $-14.6$ & $+85.0$ & $+30.3$\\
+\cmidrule(l){2-7}
+& \multirow{2}{*}{MLP encoder} & GRU & $-10.7$ & $-12.5$ & $+105.9$ & $+36.4$\\
+& & LSTM & $-11.6$ & $-12.3$ & $+95.7$ & $+30.3$\\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \par\smallskip
-{\footnotesize The setting before each arrow is the reference. Negative values indicate lower RMSE. Bold entries highlight the effect of fixing the internal state.}
+\begin{minipage}{\linewidth}
+\footnotesize Each change is relative to the setting before the arrow. Negative values indicate lower RMSE. The predicted motion state is fed back at every step in all variants.
+\end{minipage}
 \end{table*}
 
 With state updates enabled, replacing the recurrent encoder with an MLP changed the fixed harmonic RMSEs for $v_D$ and $q$ by less than $2.5\%$ in both networks (Table~\ref{tab:recurrent_updates}). For the LSTM with a fixed internal state, the same change increased the fixed harmonic RMSE for $v_D$ by $5.9\%$.
@@ -99,30 +114,39 @@ The effect of state updates was particularly evident in the second harmonic of $
 
 The preceding analysis showed that the relative performance of different network architectures depended on their ability to predict wingbeat-averaged motion and wingbeat-induced oscillations. For applications concerned primarily with wingbeat-averaged motion, it is therefore of interest to examine whether the advantages observed in RAW motion prediction persist when the periodic oscillations are suppressed. Table~\ref{tab:avg_performance} compares the five architectures on a common AVG prediction target, with both the training and prediction horizons set to $2~\mathrm{s}$.
 
-\begin{table*}[!tp]
+\begin{table*}[t]
 \centering
-\caption{Prediction of Wingbeat-Averaged Motion ($2~\mathrm{s}$ Training and Prediction Horizons)}
+\caption{Prediction of Wingbeat-Averaged Motion With $2~\mathrm{s}$ Training and Prediction Horizons}
 \label{tab:avg_performance}
 \small
-\setlength{\tabcolsep}{3.0pt}
-\renewcommand{\arraystretch}{1.11}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l*{9}{c}@{}}
+\renewcommand{\arraystretch}{1.19}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
 \toprule
- & \multicolumn{3}{c}{Linear velocity RMSE ($\mathrm{m/s}$)} & \multicolumn{3}{c}{Angular velocity RMSE ($\mathrm{rad/s}$)} & \multicolumn{3}{c}{Normalized error score} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
-Architecture & C1$\to$AVG & C2 & C3 & C1$\to$AVG & C2 & C3 & C1$\to$AVG & C2 & C3 \\
+Metric & Configuration & MLP & GRU & LSTM & TCN & Transformer\\
 \midrule
-MLP & 0.8597 & 0.7966 & 0.7591 & 0.2711 & 0.2381 & 0.2360 & 0.5743 & 0.5082 & 0.4986 \\
-GRU & 0.9216 & 0.7715 & 0.7609 & 0.2318 & 0.2046 & 0.2084 & 0.5212 & 0.4538 & 0.4570 \\
-LSTM & 0.9036 & 0.8318 & 0.8147 & 0.2345 & 0.2273 & 0.2280 & 0.5234 & 0.5019 & 0.4996 \\
-TCN & 0.7891 & 0.7246 & 0.7241 & \textbf{0.1914} & \textbf{0.1771} & \textbf{0.1774} & \textbf{0.4386} & 0.4068 & 0.4061 \\
-Transformer & \textbf{0.7842} & \textbf{0.7012} & \textbf{0.6852} & 0.2204 & 0.1785 & 0.1783 & 0.4795 & \textbf{0.4045} & \textbf{0.4014} \\
+\multirow{3}{*}{Linear velocity RMSE ($\mathrm{m/s}$)}
+& C1$\to$AVG & 0.8597 & 0.9216 & 0.9036 & 0.7891 & 0.7842\\
+& C2 & 0.7966 & 0.7715 & 0.8318 & 0.7246 & 0.7012\\
+& C3 & 0.7591 & 0.7609 & 0.8147 & 0.7241 & 0.6852\\
+\addlinespace[3pt]
+\multirow{3}{*}{Angular velocity RMSE ($\mathrm{rad/s}$)}
+& C1$\to$AVG & 0.2711 & 0.2318 & 0.2345 & 0.1914 & 0.2204\\
+& C2 & 0.2381 & 0.2046 & 0.2273 & 0.1771 & 0.1785\\
+& C3 & 0.2360 & 0.2084 & 0.2280 & 0.1774 & 0.1783\\
+\addlinespace[3pt]
+\multirow{3}{*}{Normalized error score}
+& C1$\to$AVG & 0.5743 & 0.5212 & 0.5234 & 0.4386 & 0.4795\\
+& C2 & 0.5082 & 0.4538 & 0.5019 & 0.4068 & 0.4045\\
+& C3 & 0.4986 & 0.4570 & 0.4996 & 0.4061 & 0.4014\\
+\midrule
+\multicolumn{2}{@{}l}{Score reduction with direct AVG prediction} & $+0.0661$ & $+0.0674$ & $+0.0215$ & $+0.0318$ & $+0.0751$\\
+\multicolumn{2}{@{}l}{Score reduction with AVG history} & $+0.0095$ & $-0.0032$ & $+0.0022$ & $+0.0006$ & $+0.0031$\\
 \bottomrule
 \end{tabular*}
 \par\smallskip
 \begin{minipage}{\linewidth}
-\footnotesize
-C1$\to$AVG denotes wingbeat averaging of RAW predictions. C2 and C3 predict AVG motion directly using RAW and AVG motion histories, respectively. Bold entries indicate the lowest error in each column.
+\footnotesize C1$\to$AVG averages RAW predictions. C2 and C3 predict AVG motion directly from RAW and AVG histories, respectively. The last two rows give C1$\to$AVG minus C2 and C2 minus C3, computed before rounding. Positive values indicate a reduction in error.
 \end{minipage}
 \end{table*}
 
@@ -131,13 +155,6 @@ With identical RAW motion histories, all five architectures achieved lower linea
 The influence of the historical motion representation was comparatively small. Replacing RAW motion histories with AVG motion histories (C3) reduced the normalized error score for four of the five architectures, with the GRU exhibiting a slight increase. The absolute score difference between C2 and C3 remained below $0.01$ for all five architectures, and their ranking was unchanged. The Transformer achieved the lowest linear velocity RMSE and the TCN the lowest angular velocity RMSE in both configurations.
 
 These comparisons were conducted with training covering the entire prediction horizon. We next examine how the relative performance of the network architectures and motion representations changes when the prediction horizon extends beyond the training horizon.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{figures/fig05_residual_response.pdf}
-\caption{Effect of perturbing only the C1 network input at $1~\mathrm{s}$. The residual is the RAW state error minus its trailing wingbeat average. (a) Mean squared change in AVG predictions when both networks receive both signs of each residual vector. (b), (c) Removing each network's own residual changes its MSE by $\Delta=P+K$, where $P=\mathrm{E}[\delta^2]$ and $K=2\mathrm{E}[e\delta]$. Here $e$ is the original AVG prediction minus the measurement, and $\delta$ is the perturbed prediction minus the original prediction. Positive $\Delta$ indicates higher error. Only averages formed entirely from subsequent predictions are scored. Error bars denote pointwise 95\% flight-level bootstrap confidence intervals.}
-\label{fig:avg_perturbation}
-\end{figure*}
 
 \subsection{Effect of Training Horizon}
 \label{subsec:training_horizon_effect}
